@@ -19,6 +19,7 @@ boilerplate_treino_mlflow/
 │   ├── selecao_imagens_v2.sql
 │   └── copiar_selecionadas.py
 ├── pre_rotulagem/
+│   ├── recortar_tiles.py       # recorte de imagens originais em tiles (gdal_retile.py)
 │   └── pre_rotular_cvat.py     # pré-rotulagem no Colab → .zip YOLO 1.1 no Drive (CVAT local)
 ├── src/
 │   ├── mlflow_utils.py         # genérico: sync seguro SQLite local ↔ Drive
@@ -37,12 +38,15 @@ boilerplate_treino_mlflow/
 O notebook cria e reutiliza automaticamente essa árvore a partir de `PROJETO`, `DATASET_VERSION` e `RUN_NAME`:
 ```text
 MyDrive/ml_projetos/<PROJETO>/
-├── datasets/<DATASET_VERSION>/     # train/, val/, test/ (ou dataset.zip)
-├── pre_rotulos/<DATASET_VERSION>/  # .zip YOLO 1.1 para baixar e importar no CVAT local
 ├── mlflow/
-│   ├── mlflow.db                   # banco SQLite do projeto (sincronizado com /content/mlflow_local/)
+│   ├── mlflow.db                   # banco SQLite do projeto (sync com /content/mlflow_local/)
 │   └── artifacts/
-└── eval_outputs/<DATASET_VERSION>/<RUN_NAME>/
+└── <DATASET_VERSION>/
+    ├── originais/<SPLIT>/          # imagens originais (opcional, antes do recorte)
+    ├── tiles/<TILE_SIZE>x<TILE_SIZE>/<SPLIT>/  # recortes (gdal_retile.py)
+    ├── pre_rotulos/                # .zip YOLO 1.1 para baixar e importar no CVAT local
+    ├── dataset/                    # train/, val/, test/ revisados (ou dataset.zip)
+    └── eval_outputs/<RUN_NAME>/
 ```
 
 ## Fluxo de uso
