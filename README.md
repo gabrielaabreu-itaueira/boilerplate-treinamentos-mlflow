@@ -53,67 +53,37 @@ A pasta `dataset/` está no `.gitignore` para não versionar dados nem consultas
 2. Se quiser automatizar a cópia das imagens para uma pasta local organizada por `split`, use um script auxiliar dentro de `dataset/`.
 
 ### 2. Abrir o ambiente no Google Colab (GPU)
-Abra `notebooks/colab_runner.ipynb` no Colab (runtime com **GPU**) e siga as células:
-1. **Montar o Google Drive** (onde ficam `mlflow.db`, `artifacts/`, os `.pt` e os `.zip` do dataset):
-   ```python
-   from google.colab import drive
-   drive.mount('/content/drive')
-   ```
-2. **Clonar o repositório e instalar dependências:**
-   ```bash
-   !git clone https://github.com/SEU_USUARIO/boilerplate_treino_mlflow.git /content/boilerplate_treino_mlflow
-   %cd /content/boilerplate_treino_mlflow
-   !pip install -q -r requirements.txt
-   ```
-   *(A cada nova sessão do Colab, `/content` é zerado e o `git clone` precisa rodar de novo. Na mesma sessão ativa, se atualizar o código no GitHub, basta `!git pull`.)*
-3. **Descompactar o dataset no disco local rápido do Colab:**
-   ```bash
-   !mkdir -p /content/dataset
-   !unzip -q /content/drive/MyDrive/datasets/dataset_v2.zip -d /content/dataset
-   ```
+1. Faça um **fork** deste repositório para a sua conta do GitHub (assim você pode personalizar e adicionar seus próprios backends).
+2. No Google Colab, vá em **Arquivo → Abrir notebook → aba GitHub**, selecione o seu fork e abra `notebooks/colab_runner.ipynb` (runtime com **GPU**). *(Se o seu fork for privado, marque **Incluir repositórios privados** e configure um `GITHUB_TOKEN` com permissão de leitura nos **Secrets** do Colab para o `git clone`.)*
+3. *(Opcional)* Clique em **Arquivo → Salvar uma cópia no Drive** para manter um atalho fixo do notebook.
 
-### 3. Pré-rotular imagens para o CVAT local (Colab)
-Use um modelo `.pt` anterior para gerar um `.zip` no formato **`YOLO 1.1`** direto no Google Drive:
-```bash
-!python pre_rotulagem/pre_rotular_cvat.py \
-    --tarefa deteccao \
-    --modelo /content/drive/MyDrive/caminho/model.pt \
-    --imagens /content/dataset/train/images \
-    --output-zip /content/drive/MyDrive/pre_rotulos/pre_rotulos_train.zip \
-    --classes SUA_CLASSE \
-    --conf 0.5
-```
+Depois, siga as células do próprio `colab_runner.ipynb`:
+1. **Montar o Google Drive** (`drive.mount('/content/drive')`).
+2. **Configurar a sessão** (`PROJETO`, `DATASET_VERSION`, `RUN_NAME` e `DRIVE_BASE`): cria automaticamente a árvore do projeto no Drive e define as variáveis `PROJECT_DIR`, `DATASET_DRIVE_DIR`, `PRE_ROTULOS_DIR`, `DB_DRIVE`, `ARTIFACTS_DIR`, `EVAL_DIR` e `DB_LOCAL`. *(Ao voltar em outra sessão, rode novamente essa célula com o mesmo projeto/versão.)*
+3. **Clonar o repositório e instalar dependências:** informe a `REPO_URL` do seu fork; a célula faz `git clone` (ou `git pull` dentro da mesma sessão) e roda `pip install -q -r requirements.txt`. *(A cada nova sessão do Colab, `/content` é zerado e o `git clone` roda de novo.)*
+
+### 3. Etapa A (opcional) — Pré-rotular imagens para o CVAT local
+Descomente e ajuste a célula **Etapa A** do `colab_runner.ipynb` (`SPLIT`, `MODELO_PT`, `IMAGENS_DIR` e `--classes SUA_CLASSE`). O script `pre_rotulagem/pre_rotular_cvat.py` gera um `.zip` no formato **`YOLO 1.1`** direto em `PRE_ROTULOS_DIR` no Drive.
+
 Depois, no **CVAT local**:
 1. Baixe o `.zip` do Drive.
 2. Na tarefa criada com as mesmas imagens, use **Actions → Upload annotations → YOLO 1.1**.
-3. Revise os rótulos, exporte o dataset final e suba o `.zip` de volta para o Drive antes do treino.
+3. Revise os rótulos, exporte o dataset final e suba para `DATASET_DRIVE_DIR` antes do treino.
 
 *(Para adicionar outros tipos de tarefa no futuro, como segmentação ou OBB, basta registrar um novo formatador em `EXPORTADORES_TAREFA` dentro de `pre_rotulagem/pre_rotular_cvat.py`.)*
 
-### 4. Treinar com MLflow (Colab)
-Ajuste `configs/exemplo_yolo.yaml` (ou crie um novo YAML em `configs/`) e execute:
-```bash
-!python src/train.py --config configs/exemplo_yolo.yaml
-```
-Para sobrescrever o nome da run na hora:
-```bash
-!python src/train.py --config configs/exemplo_yolo.yaml --run-name teste_rapido
-```
+### 4. Etapa B — Preparar dataset local e treinar com MLflow
+No `colab_runner.ipynb`:
+1. *(Opcional)* Descomente a célula que descompacta `DATASET_DRIVE_DIR/dataset.zip` em `/content/dataset` (disco local rápido do Colab).
+2. Preencha os hiperparâmetros reais na célula que gera `/content/config_run.yaml` (baseado em `configs/exemplo_yolo.yaml`; assim suas configurações ficam apenas no Colab e não sobem para o GitHub).
+3. Rode a célula de treino (`!python src/train.py --config "{CONFIG_PATH}"`).
+
 Cada execução roda **1 treino** usando o `MLflowLogger` nativo do LibreYOLO (que registra automaticamente parâmetros resolvidos, curvas época a época, `results.csv`, `train_config.yaml`, `summary.json` e `weights/best.pt`).
 
-### 5. Avaliar o modelo (Colab)
-Roda inferência com tiling uma única vez e calcula **Precisão, Revocação, F1** e **erro de contagem por imagem** (`MAE`, `RMSE`, `viés = prevista - real`) em vários limiares de `conf`, tanto **`GERAL`** quanto por projeto (`eval_resumo.csv` e `eval_por_imagem.csv`):
-```bash
-!python src/eval.py \
-    --backend libreyolo \
-    --tarefa deteccao \
-    --modelo /content/drive/MyDrive/caminho/best.pt \
-    --imagens /content/dataset/images/val \
-    --labels /content/dataset/labels/val \
-    --confs 0.3 0.4 0.5 0.6 0.7 \
-    --output-dir /content/drive/MyDrive/eval_outputs/v2_base
-```
-Para registrar também os resultados e CSVs no MLflow (opcional), adicione `--experimento`, `--db-local` e `--db-drive` (e opcionalmente `--run-name` e `--artifacts-dir`).
+### 5. Avaliar o modelo (opcional)
+Descomente a célula de avaliação no `colab_runner.ipynb` (ajuste `SPLIT_EVAL` e `MODELO_EVAL`). Ela chama `src/eval.py` com tiling uma única vez, calcula **Precisão, Revocação, F1** e **erro de contagem por imagem** (`MAE`, `RMSE`, `viés = prevista - real`) em vários limiares de `conf` — **`GERAL`** e por grupo — e salva `eval_resumo.csv` e `eval_por_imagem.csv` em `EVAL_DIR`.
+
+As flags `--experimento`, `--db-local`, `--db-drive` e `--artifacts-dir` já vão preenchidas pelas variáveis da sessão para registrar a avaliação no `mlflow.db` do projeto.
 
 ### 6. Visualizar e comparar runs localmente
 Baixe o `mlflow.db` (e, se quiser abrir os gráficos/pesos, a pasta `artifacts/`) do Google Drive para uma pasta local e execute:

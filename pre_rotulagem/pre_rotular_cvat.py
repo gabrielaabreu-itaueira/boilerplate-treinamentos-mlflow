@@ -11,6 +11,7 @@ Exemplo no Colab (GPU):
         --modelo /content/drive/MyDrive/modelos/best_v1.pt \
         --imagens /content/dataset/train/images \
         --output-zip /content/drive/MyDrive/pre_rotulos/pre_rotulos_train.zip \
+        --prefixo-cvat train \
         --classes SUA_CLASSE \
         --conf 0.5
 """
@@ -151,6 +152,14 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--imagens", required=True, help="Pasta com as imagens a pré-rotular.")
     parser.add_argument("--output-zip", required=True, help="Caminho de saída do .zip (ex.: no Google Drive).")
     parser.add_argument(
+        "--prefixo-cvat",
+        default="",
+        help=(
+            "Subpasta exibida antes do nome da imagem na task do CVAT "
+            "(ex.: 'train' ou 'val' se no CVAT aparecer 'train/IMG_001.JPG')."
+        ),
+    )
+    parser.add_argument(
         "--classes",
         nargs="+",
         default=None,
@@ -189,7 +198,13 @@ def main() -> None:
     if not imagens:
         raise ValueError(f"Nenhuma imagem encontrada em: {pasta_imagens}")
 
-    print(f"[pre-rotulo] tarefa: {args.tarefa} | {len(imagens)} imagens | modelo: {caminho_modelo.name}")
+    prefixo = args.prefixo_cvat.replace("\\", "/").strip("/")
+    base_cvat = f"obj_train_data/{prefixo}" if prefixo else "obj_train_data"
+
+    print(
+        f"[pre-rotulo] tarefa: {args.tarefa} | {len(imagens)} imagens | "
+        f"modelo: {caminho_modelo.name} | base_cvat: {base_cvat}"
+    )
     modelo = LibreYOLO(str(caminho_modelo))
 
     output_zip.parent.mkdir(parents=True, exist_ok=True)
@@ -213,6 +228,8 @@ def main() -> None:
                 batch=len(lote),
                 device=args.device,
             )
+            if not isinstance(resultados, (list, tuple)):
+                resultados = [resultados]
 
             for caminho_img, resultado in zip(lote, resultados):
                 if nomes_finais is None:
@@ -223,8 +240,8 @@ def main() -> None:
                 linhas_label = formatador(resultado, mapa_classes, largura, altura)
 
                 total_itens += len(linhas_label)
-                rel_img = f"obj_train_data/{caminho_img.name}"
-                rel_txt = f"obj_train_data/{caminho_img.stem}.txt"
+                rel_img = f"{base_cvat}/{caminho_img.name}"
+                rel_txt = f"{base_cvat}/{caminho_img.stem}.txt"
                 linhas_train_txt.append(rel_img)
                 zf.writestr(rel_txt, "\n".join(linhas_label) + ("\n" if linhas_label else ""))
 
