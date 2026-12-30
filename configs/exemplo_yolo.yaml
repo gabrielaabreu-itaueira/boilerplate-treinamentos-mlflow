@@ -1,0 +1,34 @@
+# Template genérico de configuração de experimento.
+# Preencha os campos abaixo em uma cópia local (ou no Drive) antes de rodar.
+
+experimento:
+  nome: "NOME_DO_EXPERIMENTO"
+  descricao: ""
+  run_name: "NOME_DA_RUN"
+
+tracking:
+  # No Colab: SQLite roda local e é sincronizado com o Google Drive no finally.
+  db_local: "/content/mlflow_local/mlflow.db"
+  db_drive: "/content/drive/MyDrive/ml_projetos/NOME_DO_PROJETO/mlflow/mlflow.db"
+  artifacts_dir: "/content/drive/MyDrive/ml_projetos/NOME_DO_PROJETO/mlflow/artifacts"
+  log_artifacts: true
+  log_checkpoints: true
+
+modelo:
+  backend: "libreyolo"
+  tarefa: "deteccao"
+  pesos_base: "CAMINHO_OU_NOME_DOS_PESOS.pt"
+
+dataset:
+  yaml: "/content/dataset/dataset.yaml"
+
+# Argumentos repassados diretamente para model.train(**train)
+train:
+  epochs: null
+  imgsz: null
+  batch: null
+  workers: null
+  device: 0
+  project: "/content/runs_experimento"
+  resume: false
+  seed: 0

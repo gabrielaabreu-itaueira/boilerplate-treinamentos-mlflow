@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+mlflow_local/
+mlruns/
+runs*/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.pt
+*.onnx
+.ipynb_checkpoints/
+dataset/
