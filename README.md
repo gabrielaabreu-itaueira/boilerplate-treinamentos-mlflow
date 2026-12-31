@@ -19,7 +19,8 @@ boilerplate_treino_mlflow/
 │   ├── selecao_imagens_v2.sql
 │   └── copiar_selecionadas.py
 ├── pre_rotulagem/
-│   ├── recortar_tiles.py       # recorte de imagens originais em tiles (gdal_retile.py)
+│   ├── copiar_selecionadas.py  # copia imagens do CSV para <destino>/<split>/ (Colab ou Windows)
+│   ├── recortar_tiles.py       # recorte de imagens originais em tiles (Pillow)
 │   └── pre_rotular_cvat.py     # pré-rotulagem no Colab → .zip YOLO 1.1 no Drive (CVAT local)
 ├── src/
 │   ├── mlflow_utils.py         # genérico: sync seguro SQLite local ↔ Drive
@@ -66,8 +67,12 @@ Depois, siga as células do próprio `colab_runner.ipynb`:
 2. **Configurar a sessão** (`PROJETO`, `DATASET_VERSION`, `RUN_NAME` e `DRIVE_BASE`): cria automaticamente a árvore do projeto no Drive e define as variáveis `PROJECT_DIR`, `DATASET_DRIVE_DIR`, `PRE_ROTULOS_DIR`, `DB_DRIVE`, `ARTIFACTS_DIR`, `EVAL_DIR` e `DB_LOCAL`. *(Ao voltar em outra sessão, rode novamente essa célula com o mesmo projeto/versão.)*
 3. **Clonar o repositório e instalar dependências:** informe a `REPO_URL` do seu fork; a célula faz `git clone` (ou `git pull` dentro da mesma sessão) e roda `pip install -q -r requirements.txt`. *(A cada nova sessão do Colab, `/content` é zerado e o `git clone` roda de novo.)*
 
-### 3. Etapa A (opcional) — Pré-rotular imagens para o CVAT local
-Descomente e ajuste a célula **Etapa A** do `colab_runner.ipynb` (`SPLIT`, `MODELO_PT`, `IMAGENS_DIR` e `--classes SUA_CLASSE`). O script `pre_rotulagem/pre_rotular_cvat.py` gera um `.zip` no formato **`YOLO 1.1`** direto em `PRE_ROTULOS_DIR` no Drive.
+### 3. Pré-rotular imagens para o CVAT local (Etapas 1 a 4, opcionais)
+No `colab_runner.ipynb`:
+- **Etapa 1:** copia apenas as imagens selecionadas no CSV (`copiar_selecionadas.py`) de `ORIGEM_BRUTAS_DIR` para `ORIGINAIS_DRIVE_DIR/<split>/`.
+- **Etapa 2:** recorta em tiles (`recortar_tiles.py`) com `--so-completos` e `--max-por-imagem` para `TILES_DRIVE_DIR/<split>/`.
+- **Etapa 3:** compacta cada split em `<split>.zip` com as imagens direto na raiz do `.zip`.
+- **Etapa 4:** roda `pre_rotular_cvat.py` e gera um `.zip` no formato **`YOLO 1.1`** direto em `PRE_ROTULOS_DIR` no Drive.
 
 Depois, no **CVAT local**:
 1. Baixe o `.zip` do Drive.
@@ -76,7 +81,7 @@ Depois, no **CVAT local**:
 
 *(Para adicionar outros tipos de tarefa no futuro, como segmentação ou OBB, basta registrar um novo formatador em `EXPORTADORES_TAREFA` dentro de `pre_rotulagem/pre_rotular_cvat.py`.)*
 
-### 4. Etapa B — Preparar dataset local e treinar com MLflow
+### 4. Preparar dataset local e treinar com MLflow (Etapa 5)
 No `colab_runner.ipynb`:
 1. *(Opcional)* Descomente a célula que descompacta `DATASET_DRIVE_DIR/dataset.zip` em `/content/dataset` (disco local rápido do Colab).
 2. Preencha os hiperparâmetros reais na célula que gera `/content/config_run.yaml` (baseado em `configs/exemplo_yolo.yaml`; assim suas configurações ficam apenas no Colab e não sobem para o GitHub).
