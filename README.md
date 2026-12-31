@@ -21,7 +21,8 @@ boilerplate_treino_mlflow/
 ├── pre_rotulagem/
 │   ├── copiar_selecionadas.py  # copia imagens do CSV para <destino>/<split>/ (Colab ou Windows)
 │   ├── recortar_tiles.py       # recorte de imagens originais em tiles (Pillow)
-│   └── pre_rotular_cvat.py     # pré-rotulagem no Colab → .zip YOLO 1.1 no Drive (CVAT local)
+│   ├── pre_rotular_cvat.py     # pré-rotulagem no Colab → .zip YOLO 1.1 no Drive (CVAT local)
+│   └── montar_dataset.py       # combina .zip de rótulos do CVAT + tiles → images/, labels/, dataset.yaml
 ├── src/
 │   ├── mlflow_utils.py         # genérico: sync seguro SQLite local ↔ Drive
 │   ├── train.py                # CLI genérica de treino (despacha via src/backends/)
